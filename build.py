@@ -35,13 +35,13 @@ def _write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def _media_html(base: str, path: str, label: str = "") -> str:
+def _media_html(base: str, path: str, label: str = "", alt: str = "") -> str:
     src = f"{base}/{path}"
     caption = f'<figcaption>{escape(label)}</figcaption>' if label else ""
     if path.lower().endswith(".mp4"):
         tag = f'<video src="{src}" controls muted playsinline preload="metadata"></video>'
     else:
-        tag = f'<img src="{src}" alt="{escape(label or path)}" loading="lazy">'
+        tag = f'<img src="{src}" alt="{escape(alt or label or path)}" loading="lazy">'
     return f"<figure>{tag}{caption}</figure>"
 
 
@@ -70,6 +70,17 @@ def _first_paragraph(md: str) -> str:
         line = line.strip()
         if line and not line.startswith(("#", "-", "|", "{{", "<")):
             text = _plain(line)
+            if text:
+                return text
+    return ""
+
+
+def _first_bullet(md: str) -> str:
+    """첫 목록 줄의 글. 문단이 없는 글(월간 정리 등)의 설명으로 쓴다."""
+    for line in md.split("\n"):
+        line = line.strip()
+        if line.startswith("- "):
+            text = _plain(line[2:])
             if text:
                 return text
     return ""
@@ -408,7 +419,8 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
     }
     # 넘김 점: 지금 몇 번째 폭인지 보여 주는 표시(누르는 것이 아님). site.js가 on을 옮긴다.
     dots = '<div class="dots" aria-hidden="true">' + "".join(f'<i data-for="p-{escape(g["slug"])}"{" class=\"on\"" if i == 0 else ""}></i>' for i, g in enumerate(games)) + "</div>"
-    write_page("", page_html("홈", render_template("index.html", index_ctx, templates), site.get("home_title") or site["title"], kind="home", dots=dots))
+    write_page("", page_html("홈", render_template("index.html", index_ctx, templates), site.get("home_title") or site["title"], kind="home", dots=dots,
+                                description=site.get("home_description", "")))
 
     # 게임 목록과 게임 페이지
     write_page("games/", page_html("게임", render_template("games_index.html", {**common, "cards": cards}, templates), path="games/",
@@ -451,6 +463,10 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
         ctx["paper"] = f'<div class="paper"><div class="wrap narrow">{inner}</div></div>' if inner else ""
         tpl = f"game_{slug}.html" if (templates / f"game_{slug}.html").exists() else "game.html"
         description = g.get("summary", "") or (_first_paragraph(index_page.body_md) if index_page else "")
+        # 요약이 짧으면(검색 설명으로 모자라면) 게임 소개 첫 문단을 이어 붙인다.
+        intro = _first_paragraph(fill(index_page.body_md, gfill)) if index_page else ""
+        if len(description) < 70 and intro and intro.rstrip(".") not in description:
+            description = f"{description}. {intro}" if description else intro
         tamna_og = "static/art/og.jpg" if slug == "tamna" else ""   # 탐라 페이지 공유 그림은 탐라 그림 그대로
         write_page(f"games/{slug}/", page_html(g["name"], render_template(tpl, ctx, templates), path=f"games/{slug}/", description=description, image=tamna_og, kind="game"))
         for p in subpages:
@@ -465,7 +481,10 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
     # 개발 기록: 글, 전체 목록, 게임별 목록
     own_pages = {g["slug"] for g in games if not g.get("url")}   # 이 사이트에 게임 페이지가 있는 게임
     for log in logs:
-        media = "".join(_media_html(base, m) for m in log.media)
+        # 사진 설명(alt)은 파일 경로 대신 글 제목으로 쓴다. 사진이 여럿이면 번호를 붙인다.
+        stills = [m for m in log.media if not m.lower().endswith(".mp4")]
+        media = "".join(_media_html(base, m, alt=(f"{log.title} 화면 {stills.index(m) + 1}" if len(stills) > 1 else f"{log.title} 화면") if m in stills else "")
+                        for m in log.media)
         body = md_to_html(log.body_md)
         # 글 끝에서 같은 게임의 이전·다음 기록으로 넘기고, 그 게임 페이지로 돌아갈 수 있게 한다(logs는 최근 것부터).
         same = [x for x in logs if x.game == log.game]
@@ -477,7 +496,10 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
                                                "game_link": game_link,
                                                "other_games": other_games_rail(base, games, log.game)}, templates)
         image = next((m for m in log.media if m.lower().endswith(IMAGE_EXT)), "")
-        write_page(log.path, page_html(f"{log.date} {log.title}", content, path=log.path, description=_plain(_excerpt(log)), image=image, og_type="article", published=log.date))
+        # 검색 결과에서 잘리지 않게 60자 안쪽 제목을 고른다: 날짜 제목 · 사이트 → 날짜 제목 → 제목.
+        log_titles = [f"{log.date} {log.title} · {site['title']}", f"{log.date} {log.title}", log.title]
+        log_title = next((t for t in log_titles if len(t) <= 60), log_titles[-1])
+        write_page(log.path, page_html(f"{log.date} {log.title}", content, log_title, path=log.path, description=_plain(_excerpt(log)), image=image, og_type="article", published=log.date))
 
     def groups_html(items: list[LogEntry], show_game: bool) -> str:
         by_month: dict[str, list[LogEntry]] = {}
@@ -503,7 +525,7 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
             {**common, "month": m.month, "title": m.title, "summary_en": m.summary_en, "body": md_to_html(m.body_md)},
             templates,
         )
-        write_page(f"monthly/{m.month}/", page_html(m.title, content, path=f"monthly/{m.month}/", description=_first_paragraph(m.body_md), og_type="article"))
+        write_page(f"monthly/{m.month}/", page_html(m.title, content, path=f"monthly/{m.month}/", description=_first_paragraph(m.body_md) or _first_bullet(m.body_md), og_type="article"))
     items = "".join(_monthly_link(base, m) for m in monthly) or "<li>아직 없습니다</li>"
     write_page("monthly/", page_html("이달의 정리", render_template("monthly_index.html", {**common, "items": items}, templates), path="monthly/",
                                      description="한 달 동안의 개발을 사람이 읽고 정리한 글. 받은 의견에 대한 답도 여기에 적습니다."))
@@ -541,6 +563,8 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
         locs.append(f"<url><loc>{escape(site_url + '/' + rel)}</loc>{lastmod}</url>")
     sitemap_lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', *locs, "</urlset>", ""]
     _write(out / "sitemap.xml", chr(10).join(sitemap_lines))
+    # robots.txt: 모두 허용하고 사이트맵 위치를 알린다(사용자 사이트 루트라 검색 엔진이 여기를 본다).
+    _write(out / "robots.txt", f"User-agent: *{chr(10)}Allow: /{chr(10)}{chr(10)}Sitemap: {site_url}/sitemap.xml{chr(10)}")
 
     # 정적 파일
     shutil.copytree(static, out / "static")
