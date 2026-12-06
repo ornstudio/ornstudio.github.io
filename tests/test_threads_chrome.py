@@ -93,5 +93,36 @@ class MarkTest(Base):
         self.assertEqual(self.store.load_state()["posted"], {})
 
 
+class MorningSlotTest(Base):
+    """아침 짧은 글 칸(2026-12-06, docs/64 10절): D-am.md는 저녁 글과 따로 고르고 따로 표시한다."""
+
+    def nxt(self, slot="am", include_today=True):
+        return next_post(self.root, self.store, NOW, ["비밀어"], lambda p: True, lambda u: True, include_today=include_today, slot=slot)
+
+    def test_am_slot_picks_only_am_files(self):
+        self.post("2026-11-09")
+        self.thread("2026-11-09-am", "아침 글")
+        code, out = self.nxt()
+        self.assertEqual((code, out["date"], out["text"]), (0, "2026-11-09-am", "아침 글"))
+        code, out = self.nxt(slot="")
+        self.assertEqual(out["date"], "2026-11-09")
+
+    def test_am_mark_does_not_block_evening(self):
+        self.post("2026-11-09")
+        self.thread("2026-11-09-am", "아침 글")
+        self.assertEqual(mark_scheduled(self.store, "2026-11-09-am", NOW), 0)
+        self.assertEqual(self.nxt()[1]["due"], False)
+        self.assertEqual(self.nxt(slot="")[1]["date"], "2026-11-09")
+        self.assertEqual(mark_scheduled(self.store, "2026-11-09", NOW), 0)
+        self.assertEqual(mark_scheduled(self.store, "2026-11-09-am", NOW), 1)
+
+    def test_evening_ignores_am_file(self):
+        self.thread("2026-11-09-am", "아침 글")
+        self.assertEqual(self.nxt(slot="")[1]["due"], False)
+
+    def test_bad_slot_key_rejected(self):
+        self.assertEqual(mark_scheduled(self.store, "2026-11-09-pm", NOW), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

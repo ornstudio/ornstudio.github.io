@@ -12,6 +12,7 @@
   python tools/threads_post.py --run          한 번 실행(예약 작업이 부른다)
   python tools/threads_post.py --status       상태 보기
   python tools/threads_post.py --next --today  Chrome 예약용: 오늘 글까지 골라 JSON으로 낸다
+  python tools/threads_post.py --next --today --slot am  아침 짧은 글(D-am.md)만 고른다
 """
 
 from __future__ import annotations
@@ -57,6 +58,13 @@ VIDEO_MAX = 1024 * 1024 * 1024
 # 실제 게시는 Chrome 예약이고, 그 업로드 도구가 10MB까지만 받는다(2026-11-22 12.97MB 영상으로 이틀 막힘).
 CHROME_UPLOAD_MAX = 10 * 1024 * 1024
 DATE_FILE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# 아침 짧은 글 칸(2026-12-06, docs/64 10절): content/threads/D-am.md. 저녁 글(D.md)과 따로 고르고 따로 표시한다.
+SLOTS = ("am",)
+SLOT_FILE = re.compile(r"^(\d{4}-\d{2}-\d{2})-(am)$")
+
+
+def _gate_key(slot: str) -> str:
+    return f"last_post_day_{slot}" if slot else "last_post_day"
 
 
 class ThreadsError(Exception):
@@ -82,17 +90,23 @@ def text_length(text: str) -> int:
     return total
 
 
-def _dates(root: Path, start: str, today: str, include_today: bool = False) -> list[str]:
+def _dates(root: Path, start: str, today: str, include_today: bool = False, slot: str = "") -> list[str]:
+    """올릴 후보 파일 이름(확장자 뺀 것). slot이 비면 D, "am"이면 D-am만 고른다."""
     found = set()
     for path in (root / "content" / "threads").glob("*.md"):
-        if DATE_FILE.match(path.stem) and start <= path.stem and (path.stem < today or (include_today and path.stem == today)):
+        if slot:
+            m = SLOT_FILE.match(path.stem)
+            day = m.group(1) if m and m.group(2) == slot else ""
+        else:
+            day = path.stem if DATE_FILE.match(path.stem) else ""
+        if day and start <= day and (day < today or (include_today and day == today)):
             found.add(path.stem)
     return sorted(found)
 
 
-def load_due_post(root: Path, start: str, posted: set[str], now: datetime, include_today: bool = False) -> Post | None:
+def load_due_post(root: Path, start: str, posted: set[str], now: datetime, include_today: bool = False, slot: str = "") -> Post | None:
     today = now.astimezone(KST).date().isoformat()
-    for day in _dates(root, start, today, include_today):
+    for day in _dates(root, start, today, include_today, slot):
         if day in posted:
             continue
         hand = root / "content" / "threads" / f"{day}.md"
@@ -397,14 +411,14 @@ def run(root, store: Store, api, now: datetime, terms: list[str], sleep=time.sle
         return 1
 
 
-def next_post(root, store: Store, now: datetime, terms: list[str], is_published, url_ok, include_today: bool = False) -> tuple[int, dict]:
+def next_post(root, store: Store, now: datetime, terms: list[str], is_published, url_ok, include_today: bool = False, slot: str = "") -> tuple[int, dict]:
     """Chrome 예약용. 오늘 예약할 글 하나를 검사까지 마쳐 돌려준다. 하루 한 편.
     기본은 오늘 기록을 다음 날로 미룬다. include_today는 20:40에 쓴 오늘 글을 다음 날 21:00으로 예약할 때 쓴다(docs/63)."""
     root = Path(root)
     config, state = store.load_config(), store.load_state()
-    if state["last_post_day"] == now.astimezone(KST).date().isoformat():
+    if state.get(_gate_key(slot), "") == now.astimezone(KST).date().isoformat():
         return 0, {"due": False, "reason": "오늘은 이미 예약함"}
-    post = load_due_post(root, config["start_date"], set(state["posted"]), now, include_today)
+    post = load_due_post(root, config["start_date"], set(state["posted"]), now, include_today, slot)
     if not post:
         return 0, {"due": False, "reason": "올릴 글 없음"}
     reason = ""
@@ -427,11 +441,12 @@ def next_post(root, store: Store, now: datetime, terms: list[str], is_published,
 def mark_scheduled(store: Store, day: str, now: datetime) -> int:
     """Chrome으로 예약을 마친 기록 날짜를 적는다. 같은 날을 두 번 적지 않는다."""
     state = store.load_state()
-    if not DATE_FILE.match(day) or day in state["posted"]:
+    m = SLOT_FILE.match(day)
+    if not (DATE_FILE.match(day) or m) or day in state["posted"]:
         store.log(now, f"예약 표시 거절: {day}")
         return 1
     state["posted"][day] = "chrome"
-    state["last_post_day"] = now.astimezone(KST).date().isoformat()
+    state[_gate_key(m.group(2) if m else "")] = now.astimezone(KST).date().isoformat()
     store.save_state(state)
     store.log(now, f"Chrome 예약 완료: {day}")
     return 0
@@ -508,6 +523,7 @@ def main(argv: list[str] | None = None) -> int:
         group.add_argument(flag, action="store_true")
     group.add_argument("--mark", metavar="YYYY-MM-DD", help="Chrome으로 예약을 마친 기록 날짜")
     parser.add_argument("--today", action="store_true", help="--next에서 오늘 글도 고른다(다음 날 21:00 예약용)")
+    parser.add_argument("--slot", choices=SLOTS, default="", help="--next에서 아침 짧은 글(D-am.md)만 고른다(다음 날 08:00 예약용)")
     parser.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
     parser.add_argument("--terms", default=str(DEFAULT_TERMS))
     args = parser.parse_args(argv)
@@ -528,7 +544,7 @@ def main(argv: list[str] | None = None) -> int:
         store.log(now, "금지어 목록이 없어 올리지 않음")
         return 2
     if args.next:
-        code, out = next_post(root, store, now, terms, _git_published(root), Api("").url_ok, include_today=args.today)
+        code, out = next_post(root, store, now, terms, _git_published(root), Api("").url_ok, include_today=args.today, slot=args.slot)
         print(json.dumps(out, ensure_ascii=False))
         return code
     token = store.load_token()
