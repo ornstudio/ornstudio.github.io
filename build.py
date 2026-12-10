@@ -438,7 +438,7 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
         log_more = f'<a class="more" href="{base}/log/{slug}/">{escape(g["name"])} 기록 전체</a>' if g_logs else ""
         # 맨 위 폭의 단추: 같이하기 페이지가 있으면 테스터 단추, 없으면 단추 없음.
         hero_cta = (f'<a class="btn" href="{base}/games/{slug}/together/" data-goatcounter-click="tester-{slug}">같이 사냥할 명단 올리기</a>' if has_together else "")
-        screen = _play_html(base, g, root) or _slides_html(base, g)
+        screen = _play_html(base, g, root) + _slides_html(base, g)
         body = md_to_html(fill(index_page.body_md, gfill)) if index_page else ""
         # 영감 문장: 본문이 이미 적고 있으면 틀('세계' 칸)에서 한 번 더 적지 않는다.
         said = bool(gfill["inspiration"]) and "{{inspiration}}" in (index_page.body_md if index_page else "")
