@@ -28,7 +28,7 @@
     "name": "이야기보따리(가제)",
     "status": "개발 중",
     "platform": "모바일 · 안드로이드 먼저",
-    "summary": "전래동화 세계의 2D 도트 협동 RPG",
+    "summary": "전래동화 세계의 2D 협동 RPG",
     "card_image": "static/art/cards/iyagi-1200.webp",
     "card_video": "media/previews/iyagi.mp4",
     "play_media": "media/previews/iyagi-play.mp4",
