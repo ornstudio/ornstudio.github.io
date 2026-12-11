@@ -106,6 +106,21 @@ def _play_html(base: str, site: dict, root: Path | None = None) -> str:
     return f'<figure class="play">{tag}<figcaption>{label}</figcaption></figure>'
 
 
+def _intro_html(base: str, game: dict) -> str:
+    """게임 페이지의 소개 영상(소리 있음, 눌러야 재생). 설정이 없으면 비운다. 포스터는 같은 이름의 .jpg."""
+    path = game.get("intro_media", "")
+    if not path:
+        return ""
+    src = f"{base}/{escape(path)}"
+    poster = src.rsplit(".", 1)[0] + ".jpg"
+    return (
+        '<section class="leaf" id="intro-video"><div class="wrap narrow"><p class="eyebrow">소개 영상</p>'
+        f'<h2>{escape(game.get("intro_title", ""))}</h2>'
+        f'<figure class="plate"><video src="{src}" poster="{poster}" controls playsinline preload="none" width="1280" height="720" style="width:100%;height:auto"></video>'
+        f'<figcaption>{escape(game.get("intro_label", ""))}</figcaption></figure></div></section>'
+    )
+
+
 def _article_ld(title: str, published: str, url: str, image: str, site: dict) -> str:
     """기록 글의 구조화 데이터(schema.org Article). 검색엔진이 날짜·제목·작성자를 읽게 한다."""
     data = {
@@ -450,6 +465,7 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
             "panel": panel(base, g, heading="h1", eager=True, cta=hero_cta, wide=True),
             # 근거가 없는 칸은 빈 문자열로 두어 통째로 숨긴다("준비 중"·"아직 없습니다"를 띄우지 않는다).
             "now_block": _now_block(now_lines(g_logs)),
+            "intro_video": _intro_html(base, g),
             "screen": f'<section class="screen"><p class="eyebrow">실제 게임 화면</p>{screen}</section>' if screen else "",
             "body": f'<article class="article">{body}</article>' if body else "",
             "subnav": f'<p class="subnav">{subnav}</p>' if subnav else "",
