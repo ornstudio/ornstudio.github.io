@@ -8,6 +8,7 @@ order: 1
 
 ## 소식
 
+- 2026.12 — 실험실 첫 게임 [몽몽 꿈 먹기](https://play.unity.com/en/games/a60bd774-5ebd-46c1-a8ee-c5a44d34df89/mongmong-dream-eater-orn-studio) 공개. Unity Spark로 만든, 꿈을 먹고 커져서 악몽왕을 삼키는 브라우저 게임입니다.
 - 2026.12 — ORN Studio, Unity Spark 클로즈드 베타 선정. Spark로 만드는 3D 게임 개발기를 곧 공개합니다.
 
 ## 무엇을 AI가 하고 무엇을 사람이 하나
