@@ -19,19 +19,17 @@
     "tally_tester_url": "https://tally.so/r/xVj4Lk"
   },
   {
-    "slug": "curvy",
-    "name": "curvy(가칭)",
-    "status": "개발 중",
-    "platform": "2D 도트",
-    "summary": "연금술 슬라임 2D 도트 게임",
-    "card_image": "static/art/cards/curvy-800.webp"
-  },
-  {
     "slug": "mobile-rpg",
     "name": "이야기보따리(가제)",
     "status": "개발 중",
     "platform": "모바일 · 안드로이드 먼저",
     "summary": "전래동화 세계의 2D 협동 RPG",
+    "stage": "지금은 데모 크기 · 퀘스트 2개",
+    "news": [
+      {"date": "2026-12-20", "text": "전투 화면과 가방, 퀘스트 알림을 한지와 먹, 인장 모양으로 새로 그려 넣었다."},
+      {"date": "2026-12-19", "text": "퀘스트 글을 누르면 목표까지 걸어간다. 새 장비는 가방에서 직접 입는다."},
+      {"date": "2026-12-17", "text": "철퇴, 매화 합죽선, 각궁을 들면 캐릭터 겉모습도 바뀐다."}
+    ],
     "card_image": "static/art/cards/iyagi-1200.webp",
     "card_video": "media/previews/iyagi.mp4",
     "play_media": "media/previews/iyagi-play.mp4",
@@ -43,11 +41,27 @@
     ]
   },
   {
+    "slug": "next-game",
+    "hidden": true
+  },
+  {
+    "slug": "curvy",
+    "name": "플라스크 슬라임",
+    "minor": true,
+    "status": "itch 출시",
+    "platform": "2D 도트",
+    "summary": "itch에만 출시한 2D 도트 게임",
+    "card_image": "static/art/cards/curvy-800.webp",
+    "store_url": "https://ornstudio.itch.io/alchemy-slime",
+    "store_label": "itch에서 보기"
+  },
+  {
     "slug": "gohyang",
     "name": "고향",
+    "minor": true,
     "status": "운영 중",
     "platform": "웹",
-    "summary": "따로 운영 중인 프로젝트. 기록과 소식은 고향 사이트에 있습니다.",
+    "summary": "따로 운영 중인 웹 프로젝트",
     "card_image": "static/art/cards/gohyang-800.webp",
     "url": "https://gohyang.town"
   }

@@ -221,6 +221,52 @@ class HomeTest(SiteTest):
             self.assertNotIn(old, home)
         self.assertEqual(home.count("<h1"), 1)
 
+    def test_minor_games_leave_the_byeongpung_and_become_small_rows(self):
+        def minor(root):
+            full(root)
+            self.games(root, lambda g: (g["gohyang"].update({"minor": True}),
+                                        g["curvy"].update({"minor": True, "status": "itch 출시", "store_url": "https://example.itch.io/x"})))
+        out = self.build(minor)
+        home = self.read(out, "index.html")
+        self.assertEqual(home.count('<section class="panel '), 1)
+        self.assertEqual(home.count('<i data-for="p-'), 1)
+        end = between(home, '<section class="end paper" id="end">', '<p class="summary-en"')
+        self.assertEqual(end.count('class="minor-games"'), 1)
+        self.assertIn('href="https://example.itch.io/x"', end)
+        self.assertIn("itch 출시", end)
+        index = self.read(out, "games/index.html")
+        self.assertEqual(index.count('class="game-card"'), 1)
+        self.assertEqual(index.count('class="minor-games"'), 1)
+        page = self.read(out, "games/tamna/index.html")
+        self.assertNotIn('class="mini-panel"', page)
+        self.assertIn('data-goatcounter-click="other-gohyang"', page)
+        # 원래 주소는 그대로 열리고 스토어 단추가 있다
+        self.assertIn('data-goatcounter-click="store-curvy"', self.read(out, "games/curvy/index.html"))
+
+    def test_hidden_slot_needs_no_name_and_never_shows(self):
+        def hidden(root):
+            p = root / "data/games.json"
+            data = json.loads(p.read_text(encoding="utf-8"))
+            p.write_text(json.dumps([*data, {"slug": "secret-slot", "hidden": True}], ensure_ascii=False), encoding="utf-8")
+        out = self.build(hidden)
+        self.assertFalse((out / "games/secret-slot").exists())
+        for f in out.rglob("*"):
+            if f.suffix in (".html", ".xml", ".txt", ".json"):
+                self.assertNotIn("secret-slot", f.read_text(encoding="utf-8"), f)
+
+    def test_stage_and_news_show_on_panel_and_page(self):
+        def news(root):
+            shutil.rmtree(root / "content/log/curvy", ignore_errors=True)   # 기록이 없는 게임
+            self.games(root, lambda g: g["curvy"].update({"stage": "데모 크기", "news": [{"date": "2026-12-20", "text": "새 소식"}, {"date": "2026-12-19", "text": "앞 소식"}]}))
+        out = self.build(news)
+        home = self.read(out, "index.html")
+        self.assertIn('<p class="stage">데모 크기</p>', home)
+        self.assertIn("<b>12.20</b> 새 소식", home)
+        self.assertNotIn("앞 소식", home)
+        page = self.read(out, "games/curvy/index.html")
+        self.assertIn("앞 소식", page)
+        self.assertIn("최근 기록", page)
+
     def test_home_clip_poster_is_the_clip_frame_when_one_exists(self):
         def clip(root, with_frame):
             (root / "media/previews").mkdir(parents=True)

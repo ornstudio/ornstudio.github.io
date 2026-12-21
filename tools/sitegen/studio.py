@@ -12,7 +12,7 @@ from html import escape
 from tools.sitegen.content import LogEntry, bullet_items, extract_section
 
 # 게임 상태 표시. games.json의 status 값이 이 중 하나여야 한다.
-GAME_STATUS = {"개발 중": "dev", "운영 중": "live", "쉬는 중": "rest"}
+GAME_STATUS = {"개발 중": "dev", "운영 중": "live", "itch 출시": "live", "쉬는 중": "rest"}
 
 
 def game_card(base: str, g: dict, event: str = "card") -> str:
@@ -40,15 +40,46 @@ def game_card(base: str, g: dict, event: str = "card") -> str:
         tags += f'<span class="tag">{escape(g["platform"])}</span>'
     if external:
         tags += f'<span class="tag">{escape(external.split("//", 1)[-1].rstrip("/"))} ↗</span>'
+    stage = f'<p class="stage">{escape(g["stage"])}</p>' if g.get("stage") else ""
     return (f'<a class="game-card" href="{href}"{rel} data-goatcounter-click="{event}-{escape(g["slug"])}"><div class="pic">{pic}</div>'
-            f'<div class="body"><h3>{escape(g["name"])}</h3><p>{escape(g.get("summary", ""))}</p><p class="tags">{tags}</p></div></a>')
+            f'<div class="body"><h3>{escape(g["name"])}</h3><p>{escape(g.get("summary", ""))}</p>{stage}<p class="tags">{tags}</p></div></a>')
+
+
+def main_games(games: list[dict]) -> list[dict]:
+    """주력 게임. games.json에서 minor가 아닌 것."""
+    return [g for g in games if not g.get("minor")]
+
+
+def minor_list(base: str, games: list[dict], event: str = "card", current: str = "") -> str:
+    """작은 프로젝트(minor) 줄 목록: 작은 그림 · 이름 · 한 줄 · 상태. 주력 게임의 폭이나 카드와 섞지 않는다. 없으면 ''."""
+    rows = ""
+    for g in games:
+        if not g.get("minor") or g["slug"] == current:
+            continue
+        href, rel = (escape(g["store_url"]), ' rel="noopener"') if g.get("store_url") else _game_href(base, g)
+        pic = f'<img src="{base}/{escape(g["card_image"])}" alt="" loading="lazy" width="96" height="60">' if g.get("card_image") else ""
+        arrow = " ↗" if rel else ""
+        rows += (f'<li><a href="{href}"{rel} data-goatcounter-click="{event}-{escape(g["slug"])}">{pic}'
+                 f'<span class="t">{escape(g["name"])}{arrow}</span><span class="s">{escape(g.get("summary", ""))}</span>'
+                 f'<span class="tag">{escape(g.get("status", "개발 중"))}</span></a></li>')
+    return f'<section class="minor-games"><p class="eyebrow">작은 프로젝트</p><ul>{rows}</ul></section>' if rows else ""
+
+
+def news_block(news: list[dict]) -> str:
+    """날마다 쓰는 기록이 없는 게임의 '최근 기록' 칸(games.json의 news). 없으면 ''."""
+    if not news:
+        return ""
+    rows = "".join(f'<li>{date_seal(n["date"])}<span class="t">{escape(n["text"])}</span></li>' for n in news)
+    return (f'<section class="recent"><p class="eyebrow">최근 기록</p><ul class="patch notes">{rows}</ul>'
+            '<p class="muted small">개발 중인 시험판 기준 · 약속 아님</p></section>')
 
 
 def other_games_rail(base: str, games: list[dict], current: str) -> str:
-    """'ORN의 다른 게임' 작은 병풍. 지금 보는 게임은 빼고 games.json 순서대로. 남는 게임이 없으면 ''."""
-    others = [g for g in games if g["slug"] != current]
+    """'ORN의 다른 게임' 작은 병풍. 지금 보는 게임은 빼고 games.json 순서대로. 작은 프로젝트는 아래에 줄로만. 남는 게임이 없으면 ''."""
+    others = [g for g in main_games(games) if g["slug"] != current]
+    minor = minor_list(base, games, "other", current)
     if not others:
-        return ""
+        return f'<section class="other-games">{minor}</section>' if minor else ""
     cards = ""
     for g in others:
         href, rel = _game_href(base, g)
@@ -58,7 +89,7 @@ def other_games_rail(base: str, games: list[dict], current: str) -> str:
         cards += (f'<a class="mini-panel" href="{href}"{rel} data-goatcounter-click="other-{escape(g["slug"])}">{pic}'
                   f'<span class="vt" aria-hidden="true">{escape(head)}</span><span class="seal">{escape(g.get("status", "개발 중"))}</span>'
                   f'<span class="name">{escape(g["name"])}</span></a>')
-    return f'<section class="other-games"><p class="eyebrow">ORN의 다른 게임</p><div class="rail">{cards}</div></section>'
+    return f'<section class="other-games"><p class="eyebrow">ORN의 다른 게임</p><div class="rail">{cards}</div>{minor}</section>'
 
 
 def cheer_line(base: str, has_support: bool) -> str:
@@ -172,10 +203,14 @@ def panel(base: str, g: dict, *, heading: str = "h2", eager: bool = False, cta: 
         external = g.get("url", "")
         label = f'{escape(external.split("//", 1)[-1].rstrip("/"))} ↗' if external else "이 게임 보기"
         cta = f'<a class="btn" href="{href}" data-goatcounter-click="card-{slug}"{rel}>{label}</a>'
+    # 지금 크기(stage)와 가장 최근 기록 한 줄(news 첫 칸). 없으면 두지 않는다.
+    stage = f'<p class="stage">{escape(g["stage"])}</p>' if g.get("stage") else ""
+    news = g.get("news") or []
+    fresh = f'<p class="fresh"><b>{escape(news[0]["date"][5:].replace("-", "."))}</b> {escape(news[0]["text"])}</p>' if news and heading == "h2" else ""
     platform = f'<small>{escape(g["platform"])}</small>' if g.get("platform") else ""
     return (f'<section class="panel panel-{mode}" id="p-{slug}">{pics}{_vt(g["name"], heading)}'
             f'<span class="seal">{escape(g.get("status", "개발 중"))}</span>'
-            f'<div class="cap">{clip}{platform}<p>{escape(g.get("summary", ""))}</p>{cta}</div>{note}</section>')
+            f'<div class="cap">{clip}{platform}<p>{escape(g.get("summary", ""))}</p>{stage}{fresh}{cta}</div>{note}</section>')
 
 
 _LATE_IMG = re.compile(r'<img\b[^>]*\sloading="late"[^>]*>')

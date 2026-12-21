@@ -293,6 +293,34 @@ html:not(.js) img[data-src] { display: none; }
 .article .cta-row { column-gap: 22px; row-gap: 0; }
 @media (min-width: 700px) { .log-nav { grid-template-columns: 1fr 1fr; } .log-nav .newer:first-child { grid-column: 2; } }
 
+/* 주력 폭의 지금 크기와 최근 기록 한 줄 */
+.cap p.stage { padding: 2px 9px; border: 1px solid var(--hwang); color: var(--hwang); font-size: 0.86rem; font-weight: 700; }
+.cap p.fresh { font-size: 0.88rem; line-height: 1.55; opacity: 0.92; }
+.cap p.fresh b { color: var(--hwang); letter-spacing: 0.04em; }
+.game-card p.stage { color: var(--ink); font-weight: 700; }
+
+/* ── 작은 프로젝트: 주력과 섞지 않는 작은 줄 ── */
+.minor-games { margin: 0 0 34px; }
+.minor-games ul, .article .minor-games ul { list-style: none; margin: 0; padding: 0; }
+.minor-games li { margin: 0; border-top: 1px solid var(--line); }
+.minor-games li:last-child { border-bottom: 1px solid var(--line); }
+.minor-games a, .paper .minor-games a { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; column-gap: 14px; align-items: center; min-height: 60px; padding: 8px 0; color: var(--ink); text-decoration: none; }
+.minor-games img { grid-row: 1 / span 2; width: 64px; height: 40px; object-fit: cover; border: 1px solid var(--line); }
+.minor-games .t { grid-column: 2; align-self: end; font-size: 0.95rem; font-weight: 700; }
+.minor-games .s { grid-column: 2; align-self: start; font-size: 0.82rem; color: var(--muted); }
+.minor-games .tag { grid-column: 3; grid-row: 1 / span 2; }
+.minor-games a:hover .t { color: var(--cheong); }
+.article .minor-games { margin-top: 40px; }
+.other-games .minor-games { margin: 12px 0 0; padding: 0 22px; }
+.other-games .minor-games .eyebrow { padding: 0; font-size: 0.88rem; }
+.other-games .minor-games li { border-color: var(--line-ink); }
+.other-games .minor-games a, .other-games .minor-games a:hover .t { color: var(--baek); }
+.other-games .minor-games .s { color: var(--muted-ink); }
+@media (min-width: 1100px) {
+  /* 폭이 둘뿐이면 접힌 쪽도 충분히 넓게 둔다 */
+  .byeongpung .panel:first-child:nth-last-child(2):not(:hover), .byeongpung .panel:first-child:nth-last-child(2) ~ .panel:not(:hover) { min-width: 40%; }
+}
+
 /* ── 게임 목록 ── */
 .game-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; margin-top: 14px; }
 .game-card { display: flex; flex-direction: column; border: 1.5px solid var(--ink); text-decoration: none; transition: transform 0.12s ease, box-shadow 0.2s ease; }

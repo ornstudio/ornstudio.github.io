@@ -22,7 +22,7 @@ from tools.sitegen.fonts import serif_chars, title_font_link
 from tools.sitegen.feed import FeedItem, build_rss
 from tools.sitegen.render import fill, md_to_html, render_template
 from tools.sitegen.studio import (GAME_STATUS, cheer_line, date_seal, follow_block, game_card, latest_card, live_line, now_lines,
-                                  late_images, log_nav, other_games_rail, panel, patch_list)
+                                  late_images, log_nav, main_games, minor_list, news_block, other_games_rail, panel, patch_list)
 from tools.sitegen.tables import ai_table, feedback_table, roadmap_section, support_section
 
 
@@ -243,7 +243,8 @@ def _guard_out(root: Path, out: Path) -> None:
 
 
 def _load_games(root: Path) -> list[dict]:
-    games = _load_json(root / "data" / "games.json")
+    # hidden이면 아직 공개하지 않은 자리다. 이름이 없어도 되고 사이트 어디에도 나오지 않는다. 이름이 정해지면 칸을 채우고 hidden을 지운다.
+    games = [g for g in _load_json(root / "data" / "games.json") if not g.get("hidden")]
     slugs = set()
     for g in games:
         for key in ("slug", "name"):
@@ -253,6 +254,9 @@ def _load_games(root: Path) -> list[dict]:
             raise ValueError(f"data/games.json: slug가 겹칩니다: {g['slug']}")
         if g.get("status", "개발 중") not in GAME_STATUS:
             raise ValueError(f"data/games.json: status는 {', '.join(GAME_STATUS)} 중 하나: {g['slug']}")
+        for n in g.get("news", []):
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", n.get("date", "")) or not n.get("text"):
+                raise ValueError(f"data/games.json: news는 date(YYYY-MM-DD)와 text가 필요합니다: {g['slug']}: {n}")
         slugs.add(g["slug"])
     return games
 
@@ -412,7 +416,7 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
         rel = rel[: rel.rindex(".")] + ".jpg"
         return rel if thumbs.make_thumb(root / still, out / rel, thumbs.CARD_SIZE) else ""
 
-    cards = "".join(game_card(base, g) for g in games)
+    cards = "".join(game_card(base, g) for g in main_games(games))
     has_tester = any(p.slug == "together" for p in game_pages.get("tamna", []))
 
     # 스튜디오 첫 화면
@@ -423,7 +427,8 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
     index_ctx = {
         **common,
         # 게임마다 병풍 한 폭. games.json 순서. 첫 폭 그림만 바로 받는다.
-        "panels": "".join(panel(base, g, eager=(i == 0)) for i, g in enumerate(games)),
+        "panels": "".join(panel(base, g, eager=(i == 0)) for i, g in enumerate(main_games(games))),
+        "minor_games": minor_list(base, games),
         # 기록 날짜는 한국 날짜다. CI는 UTC라서 한국 시간으로 오늘을 잡는다.
         "live": live_line(logs, datetime.now(timezone(timedelta(hours=9))).date()),
         "latest": latest_card(base, latest, game_names[latest.game], card_picture(latest)) if latest else "",
@@ -433,12 +438,12 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
         "home_follow": f'<div class="home-follow">{home_follow}</div>' if home_follow else "",
     }
     # 넘김 점: 지금 몇 번째 폭인지 보여 주는 표시(누르는 것이 아님). site.js가 on을 옮긴다.
-    dots = '<div class="dots" aria-hidden="true">' + "".join(f'<i data-for="p-{escape(g["slug"])}"{" class=\"on\"" if i == 0 else ""}></i>' for i, g in enumerate(games)) + "</div>"
+    dots = '<div class="dots" aria-hidden="true">' + "".join(f'<i data-for="p-{escape(g["slug"])}"{" class=\"on\"" if i == 0 else ""}></i>' for i, g in enumerate(main_games(games))) + "</div>"
     write_page("", page_html("홈", render_template("index.html", index_ctx, templates), site.get("home_title") or site["title"], kind="home", dots=dots,
                                 description=site.get("home_description", "")))
 
     # 게임 목록과 게임 페이지
-    write_page("games/", page_html("게임", render_template("games_index.html", {**common, "cards": cards}, templates), path="games/",
+    write_page("games/", page_html("게임", render_template("games_index.html", {**common, "cards": cards, "minor_games": minor_list(base, games)}, templates), path="games/",
                                    description=f"{site['title']}가 만드는 게임 목록. 개발 중인 게임과 운영 중인 프로젝트."))
     for g in games:
         if g.get("url"):
@@ -453,6 +458,8 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
         log_more = f'<a class="more" href="{base}/log/{slug}/">{escape(g["name"])} 기록 전체</a>' if g_logs else ""
         # 맨 위 폭의 단추: 같이하기 페이지가 있으면 테스터 단추, 없으면 단추 없음.
         hero_cta = (f'<a class="btn" href="{base}/games/{slug}/together/" data-goatcounter-click="tester-{slug}">같이 사냥할 명단 올리기</a>' if has_together else "")
+        if g.get("store_url"):
+            hero_cta += f'<a class="btn" href="{escape(g["store_url"])}" rel="noopener" data-goatcounter-click="store-{slug}">{escape(g.get("store_label", "스토어에서 보기"))} ↗</a>'
         screen = _play_html(base, g, root) + _slides_html(base, g)
         body = md_to_html(fill(index_page.body_md, gfill)) if index_page else ""
         # 영감 문장: 본문이 이미 적고 있으면 틀('세계' 칸)에서 한 번 더 적지 않는다.
@@ -469,7 +476,7 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
             "screen": f'<section class="screen"><p class="eyebrow">실제 게임 화면</p>{screen}</section>' if screen else "",
             "body": f'<article class="article">{body}</article>' if body else "",
             "subnav": f'<p class="subnav">{subnav}</p>' if subnav else "",
-            "logs_block": f'<section class="recent"><p class="eyebrow">최근 기록</p>{patch_list(base, g_logs[:3])}{log_more}</section>' if g_logs else "",
+            "logs_block": f'<section class="recent"><p class="eyebrow">최근 기록</p>{patch_list(base, g_logs[:3])}{log_more}</section>' if g_logs else news_block(g.get("news", [])),
             "follow": follow_block(base, g, threads_url, has_together),
             "other_games": other_games_rail(base, games, slug),
             "cheer": cheer_line(base, "support" in titles),
