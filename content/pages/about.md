@@ -8,6 +8,7 @@ order: 1
 
 ## 소식
 
+- 2026.12 — 실험실 게임 [불 끄고 떡 썰기](https://play.unity.com/en/games/0899c225-318d-4e1c-b0e9-98250ca547e1/lights-out-rice-cake) 공개. 박자에 맞춰 가래떡을 고르게 써는 브라우저 게임입니다. 중간중간 등잔불이 꺼지면 어둠 속에서도 박자대로 썰어 손님 주문 다섯 개를 채웁니다.
 - 2026.12 — 실험실 게임 [귤 트럭](https://play.unity.com/en/games/c5b06d47-ca08-4163-b92d-ce520d51b775/jeju-tangerine-run-orn-studio) 공개. 귤 100개를 트럭에 싣고 숲길에서 항구까지 내려가는 브라우저 게임입니다. 돌담에 긁히면 귤이 쏟아지고, 귤 상자를 주우면 다시 채워집니다.
 - 2026.12 — 실험실 게임 [편의점 야간 알바](https://play.unity.com/en/games/bcfdbf89-24bb-459c-9511-55d72f499587/night-shift-at-the-corner-store) 공개. 밤 편의점 계산대에서 손님을 받다가, 수상한 손님이면 문을 잠그는 브라우저 게임입니다.
 - 2026.12 — 실험실 게임 [김장 쌓기](https://play.unity.com/en/games/92f9cfa8-4890-4ccd-8ebc-0935958fab11/kimjang-stack) 공개. 탭 한 번에 김장 배추를 하나씩 쌓아 마당에서 달까지 올라가는 브라우저 게임입니다.
