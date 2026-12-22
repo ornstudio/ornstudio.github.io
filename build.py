@@ -16,12 +16,12 @@ from html import escape
 from pathlib import Path
 
 from tools.sitegen.donate import donate_block, is_direct, shows_ctee
-from tools.sitegen import thumbs
+from tools.sitegen import home
 from tools.sitegen.content import LogEntry, Monthly, bullet_items, extract_section, load_logs, load_monthly, load_pages
 from tools.sitegen.fonts import serif_chars, title_font_link
 from tools.sitegen.feed import FeedItem, build_rss
 from tools.sitegen.render import fill, md_to_html, render_template
-from tools.sitegen.studio import (GAME_STATUS, cheer_line, date_seal, follow_block, game_card, latest_card, live_line, now_lines,
+from tools.sitegen.studio import (GAME_STATUS, cheer_line, date_seal, follow_block, game_card, now_lines,
                                   late_images, log_nav, main_games, minor_list, news_block, other_games_rail, panel, patch_list)
 from tools.sitegen.tables import ai_table, feedback_table, roadmap_section, support_section
 
@@ -377,7 +377,7 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
 
     def page_html(title: str, content: str, page_title: str = "", *, path: str = "", description: str = "", image: str = "", og_type: str = "website", published: str = "",
                   kind: str = "paper", dots: str = "") -> str:
-        """kind: home(병풍 첫 화면) · game(맨 위가 폭) · paper(한지 읽는 페이지)."""
+        """kind: home(스튜디오 첫 화면) · game(맨 위가 폭) · paper(한지 읽는 페이지)."""
         page_title = page_title or f"{title} · {site['title']}"
         og_image = f"{site_url}/{image}" if image else common["og_image"]
         meta = {
@@ -406,40 +406,29 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
         written.add(path)
         _write(out / path / "index.html", html)
 
-    def card_picture(log: LogEntry) -> str:
-        """기록의 멈춘 그림(GIF 제외)을 640×360으로 줄여 thumbs/card/ 아래에 두고 그 경로를 돌려준다. 만들 수 없으면 ''."""
-        still = next((m for m in log.media if m.lower().endswith(IMAGE_EXT)), "")
-        parts = still.split("/")
-        if not still or parts[0] != "media" or ".." in parts:
-            return ""
-        rel = "/".join(["thumbs", "card", *parts[1:]])
-        rel = rel[: rel.rindex(".")] + ".jpg"
-        return rel if thumbs.make_thumb(root / still, out / rel, thumbs.CARD_SIZE) else ""
-
     cards = "".join(game_card(base, g) for g in main_games(games))
     has_tester = any(p.slug == "together" for p in game_pages.get("tamna", []))
 
-    # 스튜디오 첫 화면
-    # 다음 소식: 테스트 알림은 탐라 것(같이하기 페이지가 있을 때), 스레드는 스튜디오 계정.
+    # 스튜디오 첫 화면(2026-12-23 개편): 큰 이름 → 소식 띠 → 게임 띠 → 작은 프로젝트 → 만든 사람.
+    # 다음 소식: 테스트 알림은 탐라 것(같이하기 페이지가 있을 때), 스레드는 스튜디오 계정. 후원은 한 줄만.
     home_follow = (follow_block(base, tamna, threads_url, has_tester) if tamna else "") + cheer_line(base, "support" in titles)
-    latest = logs[0] if logs else None
-    recent = patch_list(base, logs[1:4], game_names)
+    about_page = next((p for p in pages if p.slug == "about"), None)
+    about_md = fill(about_page.body_md, common) if about_page else ""
+    together = {slug for slug, subs in game_pages.items() if any(p.slug == "together" for p in subs)}
     index_ctx = {
         **common,
-        # 게임마다 병풍 한 폭. games.json 순서. 첫 폭 그림만 바로 받는다.
-        "panels": "".join(panel(base, g, eager=(i == 0)) for i, g in enumerate(main_games(games))),
-        "minor_games": minor_list(base, games),
-        # 기록 날짜는 한국 날짜다. CI는 UTC라서 한국 시간으로 오늘을 잡는다.
-        "live": live_line(logs, datetime.now(timezone(timedelta(hours=9))).date()),
-        "latest": latest_card(base, latest, game_names[latest.game], card_picture(latest)) if latest else "",
-        # 카드로 보여 준 기록 다음 세 개. 기록이 없으면 칸을 통째로 숨긴다.
-        "patch": (f'<div class="recent">{f"<p class=\"eyebrow\">최근 기록</p>{recent}" if recent else ""}<a class="more" href="{base}/log/">전체 기록 보기</a></div>' if logs else ""),
-        # 후원은 한 줄만 둔다. 둘 다 없으면 칸을 두지 않는다.
-        "home_follow": f'<div class="home-follow">{home_follow}</div>' if home_follow else "",
+        "mast_title": home.mast_title(site["title"]),
+        # 소식 띠: 주력 게임마다 가장 최근 것 1줄 + 소개 페이지 소식 첫 줄. 빌드 때 뽑는다.
+        "news": home.news_strip(home.news_rows(base, games, logs, about_md)),
+        "log_link": f'<a href="{base}/log/">개발 기록 전체 →</a>' if logs else "",
+        # 게임마다 화면 전체 너비 띠 하나. games.json 순서.
+        "bands": home.bands(base, games, together, {log.game for log in logs}),
+        "small": home.small_projects(base, games, home.lab_games(about_md)),
+        "maker": home.maker(base, about_md, about_page.title if about_page else "", home_follow),
     }
-    # 넘김 점: 지금 몇 번째 폭인지 보여 주는 표시(누르는 것이 아님). site.js가 on을 옮긴다.
-    dots = '<div class="dots" aria-hidden="true">' + "".join(f'<i data-for="p-{escape(g["slug"])}"{" class=\"on\"" if i == 0 else ""}></i>' for i, g in enumerate(main_games(games))) + "</div>"
-    write_page("", page_html("홈", render_template("index.html", index_ctx, templates), site.get("home_title") or site["title"], kind="home", dots=dots,
+    paper = index_ctx["small"] + index_ctx["maker"]
+    index_ctx["paper"] = f'<section class="paper" id="more">{paper}</section>' if paper else ""
+    write_page("", page_html("홈", render_template("index.html", index_ctx, templates), site.get("home_title") or site["title"], kind="home",
                                 description=site.get("home_description", "")))
 
     # 게임 목록과 게임 페이지

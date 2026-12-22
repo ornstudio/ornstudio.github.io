@@ -70,7 +70,7 @@ def news_block(news: list[dict]) -> str:
     if not news:
         return ""
     rows = "".join(f'<li>{date_seal(n["date"])}<span class="t">{escape(n["text"])}</span></li>' for n in news)
-    return (f'<section class="recent"><p class="eyebrow">최근 기록</p><ul class="patch notes">{rows}</ul>'
+    return (f'<section class="recent" id="news"><p class="eyebrow">최근 기록</p><ul class="patch notes">{rows}</ul>'
             '<p class="muted small">개발 중인 시험판 기준 · 약속 아님</p></section>')
 
 

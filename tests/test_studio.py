@@ -67,7 +67,8 @@ class StudioTest(unittest.TestCase):
         out = self.build()
         home = self.read(out, "index.html")
         self.assertIn('<body class="k-home">', home)
-        self.assertIn('<div class="byeongpung">', home)
+        self.assertIn('<section class="mast">', home)   # 2026-12-23 개편: 병풍 대신 큰 이름과 게임 띠
+        self.assertIn("<h1>탐라(가제)</h1>", home)       # 큰 이름은 site.json title
         self.assertIn('<img class="brand-logo" src="/tamna-site/static/brand/logo-horizontal.svg"', home)
         for icon in ('href="/tamna-site/static/brand/favicon.ico"', 'href="/tamna-site/static/brand/favicon.svg"',
                      'rel="apple-touch-icon" href="/tamna-site/static/brand/apple-touch-icon.png"'):
@@ -75,7 +76,8 @@ class StudioTest(unittest.TestCase):
         self.assertIn('static/art/og-studio.jpg"', home)
         # 탐라 페이지의 공유 그림은 탐라 그림 그대로
         self.assertIn('static/art/og.jpg"', self.read(out, "games/tamna/index.html"))
-        self.assertNotIn("logo-cream-900", home)  # 탐라 로고 그림은 탐라 페이지에만
+        # 게임 로고 그림은 games.json에 logo_image를 적은 게임의 띠에만 나온다(픽스처에는 없다)
+        self.assertNotIn("logo-cream-900", home)
 
     def test_same_day_in_old_place_and_game_folder_is_refused(self):
         def dup(root):

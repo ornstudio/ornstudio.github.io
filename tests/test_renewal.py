@@ -241,15 +241,14 @@ class LogPageTest(SiteTest):
 
 
 class HomeTest(SiteTest):
-    def test_home_live_line_rail_and_cheer(self):
+    def test_home_bands_follow_and_cheer(self):
         home = self.read(self.build(full), "index.html")
-        self.assertIn('<p class="live">', home)
-        self.assertIn('<time data-rel datetime="2026-11-07">', home)
-        # 2026-11-26 대개편: 카드 줄이 병풍 폭으로 바뀌었다. 누름 집계 이름은 그대로.
-        start = home.index('<div class="byeongpung">')
-        panels = home[start:home.index('<section class="end paper" id="end">')]
+        # 2026-12-23 개편: "이번 주 기록 n개" 줄은 첫 화면에서 빠졌고, 병풍 폭은 게임 띠로 바뀌었다. 누름 집계 이름은 그대로.
+        self.assertNotIn('<p class="live">', home)
+        start = home.index('<section class="games" id="games">')
+        bands = home[start:home.index('<section class="paper" id="more">')]
         for slug in ("tamna", "curvy", "gohyang"):
-            self.assertIn(f'data-goatcounter-click="card-{slug}"', panels)
+            self.assertIn(f'data-goatcounter-click="card-{slug}"', bands)
         self.assertIn("다음 소식 받기", home)
         self.assertIn('data-goatcounter-click="tester-tamna"', home)
         # 응원은 한 줄만. 옛 후원 상자는 없다.
@@ -310,7 +309,7 @@ class ThumbTest(SiteTest):
         home = self.read(self.build(), "index.html")  # 픽스처의 가장 최근 기록(11-07)은 GIF
         self.assertNotIn("thumbs/", home)
 
-    def test_without_pillow_the_latest_card_simply_has_no_picture(self):
+    def test_without_pillow_the_home_still_builds_without_pictures(self):
         import tools.sitegen.thumbs as thumbs
         original = thumbs.make_thumb
         thumbs.make_thumb = lambda src, dst, size=None: False
@@ -322,7 +321,7 @@ class ThumbTest(SiteTest):
             shutil.rmtree(root / "content/log/curvy")
         out = self.build(latest_still)
         home = self.read(out, "index.html")
-        self.assertIn('class="latest"', home)
+        self.assertIn('<section class="news"', home)   # 2026-12-23 개편: 최근 기록은 카드가 아니라 소식 띠의 한 줄이다
         self.assertNotIn("thumbs/", home)
         self.assertFalse((out / "thumbs").exists())
 

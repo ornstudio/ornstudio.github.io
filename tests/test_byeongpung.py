@@ -175,16 +175,10 @@ class FrameTest(SiteTest):
                 self.assertIn(f'href="{B}{href}"', footer, f"{p}: {href}")
             self.assertIn('<div class="obang" aria-hidden="true"></div>', footer, p)
 
-    def test_home_has_one_dot_per_game_and_others_have_none(self):
+    def test_no_page_has_swipe_dots(self):
+        # 2026-12-23 개편: 첫 화면이 밀어 넘기는 병풍에서 보통 스크롤로 바뀌어 넘김 점이 없다.
         out = self.build()
-        home = self.read(out, "index.html")
-        # 넘김 점은 지금 몇 번째 폭인지 보여 주는 표시다(누르는 것이 아니다. 폭은 밀어서 넘긴다).
-        start = home.index('<div class="dots" aria-hidden="true">')
-        dots = home[start:home.index("</div>", start)]
-        self.assertEqual(dots.count("<i "), 3)
-        self.assertIn('<i data-for="p-tamna" class="on"></i>', dots)
-        self.assertEqual(dots.count('class="on"'), 1)
-        for rel in ("about/index.html", "games/tamna/index.html", "log/index.html"):
+        for rel in ("index.html", "about/index.html", "games/tamna/index.html", "log/index.html"):
             self.assertNotIn('class="dots"', self.read(out, rel), rel)
 
     def test_header_keeps_menu_button_and_nav_contract(self):
@@ -207,33 +201,36 @@ def between(html: str, start: str, end: str) -> str:
 
 
 class HomeTest(SiteTest):
-    def test_home_is_a_byeongpung_of_all_games(self):
+    def test_home_has_one_band_per_game(self):
+        # 2026-12-23 개편: 게임마다 화면 전체 너비 띠 하나. 큰 이름 → 소식 띠 → 게임 띠 → 한지 칸 순서.
         home = self.read(self.build(full), "index.html")
-        self.assertEqual(home.count('<section class="panel '), 3)
-        self.assertLess(home.index('id="p-tamna"'), home.index('id="p-curvy"'))
-        self.assertLess(home.index('id="p-curvy"'), home.index('id="p-gohyang"'))
-        self.assertLessEqual(home.count('fetchpriority="high"'), 1)
-        self.assertLess(home.index('id="p-gohyang"'), home.index('<div class="obang" aria-hidden="true"></div>'))
-        self.assertLess(home.index('<div class="obang"'), home.index('<section class="end paper" id="end">'))
+        self.assertEqual(home.count('<article class="band'), 3)
+        self.assertLess(home.index('<section class="mast">'), home.index('<section class="news"'))
+        self.assertLess(home.index('<section class="news"'), home.index('<section class="games" id="games">'))
+        self.assertLess(home.index('id="b-tamna"'), home.index('id="b-curvy"'))
+        self.assertLess(home.index('id="b-curvy"'), home.index('id="b-gohyang"'))
+        self.assertIn('<article class="band flip" id="b-curvy">', home)            # 짝수 번째는 좌우를 뒤집는다
+        self.assertLess(home.index('id="b-gohyang"'), home.index('<section class="paper" id="more">'))
         for slug in ("tamna", "curvy", "gohyang"):
             self.assertIn(f'data-goatcounter-click="card-{slug}"', home)
-        for old in ("studio-hero", 'class="game-card"', 'class="box"', "log-list"):
+        for old in ("studio-hero", 'class="game-card"', 'class="box"', "log-list", '<section class="panel ', 'class="byeongpung"'):
             self.assertNotIn(old, home)
         self.assertEqual(home.count("<h1"), 1)
 
-    def test_minor_games_leave_the_byeongpung_and_become_small_rows(self):
+    def test_minor_games_leave_the_bands_and_become_small_cards(self):
         def minor(root):
             full(root)
             self.games(root, lambda g: (g["gohyang"].update({"minor": True}),
-                                        g["curvy"].update({"minor": True, "status": "itch 출시", "store_url": "https://example.itch.io/x"})))
+                                        g["curvy"].update({"minor": True, "status": "itch 출시", "store_url": "https://example.itch.io/x",
+                                                           "store_label": "itch에서 보기"})))
         out = self.build(minor)
         home = self.read(out, "index.html")
-        self.assertEqual(home.count('<section class="panel '), 1)
-        self.assertEqual(home.count('<i data-for="p-'), 1)
-        end = between(home, '<section class="end paper" id="end">', '<p class="summary-en"')
-        self.assertEqual(end.count('class="minor-games"'), 1)
-        self.assertIn('href="https://example.itch.io/x"', end)
-        self.assertIn("itch 출시", end)
+        self.assertEqual(home.count('<article class="band'), 1)
+        small = between(home, 'id="small">', "</ul>")
+        self.assertEqual(small.count('<a class="sp" '), 2)
+        self.assertIn('<a class="sp" href="https://example.itch.io/x" rel="noopener" data-goatcounter-click="card-curvy">', small)
+        self.assertIn('<span class="tag live">itch에서 보기 ↗</span>', small)
+        self.assertIn('<a class="sp" href="https://gohyang.town" rel="noopener" data-goatcounter-click="card-gohyang">', small)
         index = self.read(out, "games/index.html")
         self.assertEqual(index.count('class="game-card"'), 1)
         self.assertEqual(index.count('class="minor-games"'), 1)
@@ -254,18 +251,23 @@ class HomeTest(SiteTest):
             if f.suffix in (".html", ".xml", ".txt", ".json"):
                 self.assertNotIn("secret-slot", f.read_text(encoding="utf-8"), f)
 
-    def test_stage_and_news_show_on_panel_and_page(self):
+    def test_stage_and_news_show_on_band_and_page(self):
         def news(root):
             shutil.rmtree(root / "content/log/curvy", ignore_errors=True)   # 기록이 없는 게임
             self.games(root, lambda g: g["curvy"].update({"stage": "데모 크기", "news": [{"date": "2026-12-20", "text": "새 소식"}, {"date": "2026-12-19", "text": "앞 소식"}]}))
         out = self.build(news)
         home = self.read(out, "index.html")
         self.assertIn('<p class="stage">데모 크기</p>', home)
-        self.assertIn("<b>12.20</b> 새 소식", home)
+        # 2026-12-23 개편: 최근 소식 1줄은 띠 안이 아니라 소식 띠에 나온다. 기록이 없는 게임의 두 번째 단추는 게임 페이지의 소식 칸으로 간다.
+        strip = between(home, '<section class="news"', "</section>")
+        self.assertIn(f'<a href="{B}/games/curvy/" data-goatcounter-click="news-curvy"><span class="d sf">12.20</span>'
+                      '<span class="t"><i>curvy(가칭)</i>새 소식</span></a>', strip)
         self.assertNotIn("앞 소식", home)
+        self.assertIn(f'<a class="btn ghost" href="{B}/games/curvy/#news" data-goatcounter-click="band-log-curvy">개발 기록</a>', home)
         page = self.read(out, "games/curvy/index.html")
         self.assertIn("앞 소식", page)
         self.assertIn("최근 기록", page)
+        self.assertIn('<section class="recent" id="news">', page)
 
     def test_home_clip_poster_is_the_clip_frame_when_one_exists(self):
         def clip(root, with_frame):
@@ -277,32 +279,31 @@ class HomeTest(SiteTest):
         self.assertIn(f'poster="{B}/media/previews/t.jpg"', self.read(self.build(lambda r: clip(r, True)), "index.html"))
         self.assertIn(f'poster="{B}/static/art/cards/curvy-800.webp"', self.read(self.build(lambda r: clip(r, False)), "index.html"))
 
-    def test_home_end_shows_latest_card_patch_follow_cheer_once(self):
+    def test_home_paper_shows_maker_follow_cheer_once(self):
+        # 2026-12-23 개편: 최근 기록 카드·3줄 목록·"이번 주 기록 n개"·영어 요약은 첫 화면에서 빠졌다. 기록으로 가는 길은 소식 띠와 칸 제목 옆 링크다.
         home = self.read(self.build(full), "index.html")
-        end = between(home, '<section class="end paper" id="end">', "</section>")
-        self.assertIn('<h1 class="sf">', end)
-        self.assertEqual(end.count('class="latest"'), 1)
-        self.assertIn(f'<a class="latest" href="{B}/log/tamna/2026-11-07/">', end)   # 같은 날이면 정렬 첫째
-        patch = between(end, '<ul class="patch">', "</ul>")
-        self.assertEqual(patch.count("<li>"), 2)
-        self.assertNotIn(f'href="{B}/log/tamna/2026-11-07/"', patch)   # 카드로 보여 준 기록은 목록에서 뺀다
-        self.assertIn(f'href="{B}/log/"', end)
-        self.assertIn("다음 소식 받기", end)
-        self.assertIn('data-goatcounter-click="tester-tamna"', end)
+        paper = between(home, '<section class="paper" id="more">', "</section>")
+        for gone in ('class="latest"', 'class="patch"', 'class="live"', 'class="summary-en"', "최근 기록", "data-week"):
+            self.assertNotIn(gone, home)
+        self.assertIn(f'<a href="{B}/log/">개발 기록 전체 →</a>', home)
+        self.assertIn(f'<a href="{B}/log/tamna/2026-11-07/" data-goatcounter-click="news-tamna">', home)   # 같은 날이면 정렬 첫째
+        self.assertIn("<h2>만든 사람</h2>", paper)
+        self.assertIn(f'<img src="{B}/static/brand/favicon.svg" alt=""', paper)
+        self.assertIn("다음 소식 받기", paper)
+        self.assertIn('data-goatcounter-click="tester-tamna"', paper)
         self.assertEqual(home.count("개발 응원하기"), 1)
-        self.assertIn('<p class="live">', end)
-        self.assertIn('class="summary-en"', end)
 
-    def test_home_end_hides_empty_log_parts(self):
+    def test_home_hides_empty_log_parts(self):
         def empty(root):
             shutil.rmtree(root / "content/log")
             (root / "content/log").mkdir()
         home = self.read(self.build(empty), "index.html")
-        for gone in ('class="latest"', 'class="patch"', "아직 없습니다", 'class="live"', "전체 기록"):
+        for gone in ('class="news"', "아직 없습니다", "개발 기록 전체", 'class="btn ghost"'):
             self.assertNotIn(gone, home)
-        self.assertEqual(home.count('<section class="panel '), 3)
+        self.assertEqual(home.count('<article class="band'), 3)
 
-    def test_home_latest_card_picture_is_a_small_copy(self):
+    def test_home_makes_no_small_copies_of_log_pictures(self):
+        # 2026-12-23 개편: 첫 화면에 최근 기록 카드가 없으니 줄인 그림(thumbs/card/)도 만들지 않는다.
         def still(root):
             from PIL import Image
             Image.new("RGB", (1600, 900), (200, 120, 40)).save(root / "media/log/a.jpg", quality=95)
@@ -310,10 +311,8 @@ class HomeTest(SiteTest):
             text = path.read_text(encoding="utf-8")
             path.write_text(text.replace("media: media/log/2026-11-07-hunter-sweep.gif", "media: media/log/a.jpg"), encoding="utf-8")
         out = self.build(still)
-        self.assertIn(f'<img src="{B}/thumbs/card/log/a.jpg" alt="" loading="lazy" width="640" height="360">', self.read(out, "index.html"))
-        from PIL import Image
-        with Image.open(out / "thumbs/card/log/a.jpg") as small:
-            self.assertEqual(small.size, (640, 360))
+        self.assertNotIn("thumbs/", self.read(out, "index.html"))
+        self.assertFalse((out / "thumbs").exists())
 
 
 class GamePageTest(SiteTest):
@@ -406,7 +405,9 @@ class StyleTest(unittest.TestCase):
         for old in ("#14132b", "#e3b24f", "999px", ".reveal", ".game-card:hover { border-color: rgba(227"):
             self.assertNotIn(old, self.css)
         self.assertIn("writing-mode: vertical-rl", self.css)
-        self.assertIn("scroll-snap-type: y mandatory", self.css)
+        # 2026-12-23 개편: 첫 화면은 한 폭씩 붙지 않고 보통 스크롤이다. 붙는 스크롤은 옆으로 미는 줄(.rail)에만 남는다.
+        self.assertNotIn("scroll-snap-type: y", self.css)
+        self.assertNotIn("scroll-snap-align: start; }\n.k-home", self.css)
         self.assertIn('"Gowun Batang"', self.css)
 
     def test_hiding_rules_only_under_js(self):
@@ -456,14 +457,16 @@ class ReviewFixTest(SiteTest):
         html = panel(B, g, heading="h1", eager=True, wide=True)
         self.assertIn(f'<picture><source media="(min-width: 901px)" srcset="{B}/static/art/wide.webp">'
                       f'<img class="panel-pic" src="{B}/static/art/tall.webp" alt="" loading="eager" fetchpriority="high"></picture>', html)
-        self.assertNotIn("<picture>", panel(B, g))                       # 첫 화면의 좁은 폭은 세로 그림 그대로
+        self.assertNotIn("<picture>", panel(B, g))                       # 좁은 폭은 세로 그림 그대로
         self.assertNotIn("<picture>", panel(B, {**TAMNA, "hero_media_mobile": "static/art/tall.webp"}, wide=True))
 
         def art(root):
             self.games(root, lambda games: games["tamna"].update({"hero_media": "static/art/key-hero-2400.webp", "hero_media_mobile": "static/art/key-hero-m-1000.webp"}))
         out = self.build(art)
         self.assertIn(f'<source media="(min-width: 901px)" srcset="{B}/static/art/key-hero-2400.webp">', self.read(out, "games/tamna/index.html"))
-        self.assertNotIn("key-hero-2400.webp", self.read(out, "index.html"))
+        # 2026-12-23 개편: 첫 화면의 띠도 화면 전체 너비라 넓은 화면에서는 가로 그림, 좁은 화면에서는 세로 그림을 받는다.
+        self.assertIn(f'<picture><source media="(max-width: 900px)" srcset="{B}/static/art/key-hero-m-1000.webp">'
+                      f'<img class="band-art" src="{B}/static/art/key-hero-2400.webp" alt=""></picture>', self.read(out, "index.html"))
 
     def test_panel_says_when_the_picture_is_key_art(self):
         g = {**TAMNA, "hero_media_mobile": "static/art/tall.webp", "hero_label": "키아트 (민화풍 그림)"}
@@ -471,15 +474,16 @@ class ReviewFixTest(SiteTest):
         self.assertNotIn("art-note", panel(B, {**TAMNA, "card_image": "static/art/c.webp", "hero_label": "키아트"}))   # 세로 그림을 쓸 때만
         self.assertNotIn("art-note", panel(B, TAMNA))
 
-    def test_home_with_one_log_has_no_empty_recent_label(self):
+    def test_home_with_one_log_shows_it_in_the_news_strip(self):
         def one(root):
             (root / "content/log/2026-11-06.md").unlink()
             shutil.rmtree(root / "content/log/curvy")
         home = self.read(self.build(one), "index.html")
-        self.assertEqual(home.count('class="latest"'), 1)
+        strip = between(home, '<section class="news"', "</section>")
+        self.assertEqual(strip.count("<a "), 1)
+        self.assertIn(f'href="{B}/log/tamna/2026-11-07/"', strip)
         self.assertNotIn("최근 기록", home)
-        self.assertNotIn('class="patch"', home)
-        self.assertIn(f'<a class="more" href="{B}/log/">전체 기록 보기</a>', home)
+        self.assertIn(f'<a href="{B}/log/">개발 기록 전체 →</a>', home)
 
     def test_footer_also_has_the_threads_link(self):
         home = self.read(self.build(full), "index.html")
@@ -543,14 +547,15 @@ class PolishTest(SiteTest):
     def test_no_page_keeps_the_late_mark(self):
         def pictured(root):
             full(root)
-            self.games(root, lambda g: g["curvy"].update({"card_image": "static/art/cards/curvy-800.webp"}))
+            self.games(root, lambda g: (g["tamna"].update({"card_image": "static/art/cards/curvy-800.webp"}),
+                                        g["curvy"].update({"card_image": "static/art/cards/curvy-800.webp"})))
         out = self.build(pictured)
         for page in real_pages(out):
             self.assertNotIn('loading="late"', page.read_text(encoding="utf-8"), page)
         home = self.read(out, "index.html")
-        first = between(home, 'id="p-tamna"', "</section>")
-        self.assertNotIn("data-src", first.split("<video")[0])      # 첫 폭의 그림은 바로 받는다
-        self.assertIn("data-src", between(home, 'id="p-curvy"', "</section>"))
+        first = between(home, 'id="b-tamna"', "</article>")
+        self.assertIn(f'<img class="band-art" src="{B}/static/art/cards/curvy-800.webp" alt="">', first)      # 첫 띠의 그림은 바로 받는다
+        self.assertIn('<img class="band-art" src="/tamna-site/static/art/cards/curvy-800.webp" alt="" loading="lazy">', between(home, 'id="b-curvy"', "</article>"))
 
     def test_site_js_brings_late_pictures_in_near_the_screen(self):
         self.assertIn("img[data-src]", self.js)

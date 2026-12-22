@@ -1,5 +1,5 @@
-/* ORN Studio — 오방색 병풍 (2026-11-26 대개편)
-   게임 하나가 병풍 한 폭. 바탕은 먹과 한지 두 가지, 청·적·황은 점처럼 쓴다.
+/* ORN Studio — 오방색 병풍 (2026-11-26 대개편, 첫 화면은 2026-12-23 개편)
+   게임 페이지 맨 위는 병풍 한 폭, 첫 화면은 게임마다 화면 전체 너비 띠. 바탕은 먹과 한지 두 가지, 청·적·황은 점처럼 쓴다.
    숨기는 규칙은 html.js 아래에서만 건다(스크립트가 꺼져도 모든 글과 링크가 보인다). */
 
 :root {
@@ -36,7 +36,7 @@ h1, h2, h3, .vt, .seal, .sf, .name { font-family: var(--serif); font-weight: 700
 
 /* ── 머리와 메뉴 ── */
 .site-header { position: fixed; top: 0; left: 0; right: 0; z-index: 30; height: var(--head); display: flex; align-items: center; gap: 8px; padding: 0 max(8px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left)); background: linear-gradient(180deg, rgba(16, 26, 46, 0.82), rgba(16, 26, 46, 0)); transition: background-color 0.25s ease; }
-.site-header.solid, .k-paper .site-header { background: var(--ink); box-shadow: 0 1px 0 var(--line-ink); }
+.site-header.solid, .k-paper .site-header, .k-home .site-header { background: var(--ink); box-shadow: 0 1px 0 var(--line-ink); }
 .brand { display: inline-flex; align-items: center; min-height: 44px; position: relative; z-index: 2; }
 .brand img.brand-logo { height: 21px; width: auto; display: block; }
 .dots { display: flex; margin-left: auto; gap: 9px; align-items: center; padding: 0 6px; transition: opacity 0.2s ease; }
@@ -86,7 +86,7 @@ h1, h2, h3, .vt, .seal, .sf, .name { font-family: var(--serif); font-weight: 700
 .seal-date i { font-style: normal; font-size: 0.64rem; letter-spacing: 0.14em; }
 
 /* ── 병풍 폭 ── */
-.panel { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; height: 100vh; height: 100svh; min-height: 560px; background: var(--ink); scroll-snap-align: start; }
+.panel { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; height: 100vh; height: 100svh; min-height: 560px; background: var(--ink); }
 .panel picture { display: contents; }
 .art-note { position: absolute; z-index: 2; right: 12px; bottom: 8px; font-size: 0.68rem; letter-spacing: 0.04em; color: rgba(243, 238, 226, 0.6); }
 .panel-pic, .panel-blur { position: absolute; display: block; }
@@ -105,21 +105,6 @@ h1, h2, h3, .vt, .seal, .sf, .name { font-family: var(--serif); font-weight: 700
 /* 게임 페이지 맨 위의 폭: 아래 한지가 살짝 보이게 */
 .k-game .panel { height: auto; min-height: 92vh; min-height: 92svh; }
 
-@media (max-width: 1099px) {
-  /* 첫 화면: 위로 밀면 다음 폭에 붙는다 */
-  html:has(body.k-home) { scroll-snap-type: y mandatory; }
-  .k-home .end { scroll-snap-align: start; }
-  .k-home .end > .wrap { padding-top: calc(var(--head) + 30px); }
-  .k-home .site-footer { scroll-snap-align: end; }
-}
-@media (min-width: 1100px) {
-  /* PC: 폭들이 옆으로 나란히 선 병풍. 마우스를 올리거나 초점을 둔 폭이 넓어진다. */
-  .byeongpung { display: flex; height: min(100vh, 860px); min-height: 560px; }
-  .byeongpung .panel { flex: 1 1 0; min-width: 0; height: auto; border-left: 1px solid var(--line-ink); transition: flex-grow 0.45s ease; }
-  .byeongpung .panel:first-child { border-left: 0; }
-  .byeongpung .panel:hover, .byeongpung .panel:focus-within, .byeongpung:not(:hover):not(:focus-within) .panel:first-child { flex-grow: 2.6; }
-  .byeongpung .cap p { font-size: 0.98rem; }
-}
 @media (min-width: 901px) {
   .panel .vt { font-size: 3rem; right: 22px; }
   .panel > .seal { left: 22px; }
@@ -146,10 +131,9 @@ h1, h2, h3, .vt, .seal, .sf, .name { font-family: var(--serif); font-weight: 700
 .paper a { color: var(--cheong); }
 .paper .btn, .paper .button { color: var(--ink); }
 .paper .btn.ghost { color: var(--ink); }
-.k-paper main { padding-top: var(--head); }
+.k-paper main, .k-home main { padding-top: var(--head); }
 .k-paper .paper { min-height: 72vh; }
 .paper > .wrap, .paper > .article { padding-top: 40px; padding-bottom: 56px; }
-.end > .wrap { padding-top: 48px; padding-bottom: 56px; }
 
 .eyebrow { margin: 0 0 12px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.16em; color: var(--cheong); }
 .muted, .small { color: var(--muted); font-size: 0.92rem; }
@@ -316,10 +300,6 @@ html:not(.js) img[data-src] { display: none; }
 .other-games .minor-games li { border-color: var(--line-ink); }
 .other-games .minor-games a, .other-games .minor-games a:hover .t { color: var(--baek); }
 .other-games .minor-games .s { color: var(--muted-ink); }
-@media (min-width: 1100px) {
-  /* 폭이 둘뿐이면 접힌 쪽도 충분히 넓게 둔다 */
-  .byeongpung .panel:first-child:nth-last-child(2):not(:hover), .byeongpung .panel:first-child:nth-last-child(2) ~ .panel:not(:hover) { min-width: 40%; }
-}
 
 /* ── 게임 목록 ── */
 .game-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; margin-top: 14px; }
@@ -336,6 +316,121 @@ html:not(.js) img[data-src] { display: none; }
 .game-card p.tags { margin: 0; }
 .tag { display: inline-block; margin: 0 4px 4px 0; padding: 1px 8px; border: 1.5px solid var(--line); font-size: 0.78rem; font-weight: 600; color: var(--muted); }
 .tag.dev, .tag.live { border-color: var(--jeok); color: var(--jeok-ink); }
+
+/* ── 첫 화면 (2026-12-23 개편): 큰 이름 → 소식 띠 → 게임 띠 → 작은 프로젝트 → 만든 사람 ── */
+
+/* 큰 이름: 접힌 병풍 줄 위에 스튜디오 이름 */
+.mast { position: relative; isolation: isolate; overflow: hidden; background: var(--ink); text-align: center; padding: 54px 22px 46px; }
+.mast::before { content: ""; position: absolute; inset: 0; z-index: -1; background:
+  repeating-linear-gradient(90deg, rgba(243, 238, 226, 0.09) 0 1px, transparent 1px 12.5%),
+  repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 6.25%, transparent 6.25% 12.5%); }
+.mast .seal { padding: 6px 10px; font-size: 0.82rem; letter-spacing: 0.14em; transform: rotate(-3deg); }
+.mast h1 { margin: 18px 0 6px; font-size: clamp(3.3rem, 15.5vw, 10.5rem); line-height: 1.02; letter-spacing: -0.02em; color: var(--baek); }
+.mast h1 b { color: var(--hwang); font-weight: 700; }
+.mast .tagline { margin: 0; font-size: clamp(1.05rem, 3.4vw, 1.6rem); color: var(--baek); }
+.mast .lead { margin: 10px auto 0; max-width: 30em; font-size: 0.95rem; color: var(--muted-ink); text-wrap: balance; }
+
+/* 소식 띠 */
+.news { background: var(--hwang); color: var(--ink); }
+.news .wrap { display: grid; gap: 0; padding-top: 6px; padding-bottom: 6px; }
+.news a { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding: 10px 0; color: var(--ink); text-decoration: none; border-top: 1px solid rgba(16, 26, 46, 0.22); }
+.news a:first-child { border-top: 0; }
+.news .d { font-size: 0.95rem; white-space: nowrap; }
+.news .t { font-size: 0.95rem; font-weight: 600; line-height: 1.5; }
+.news .t i { font-style: normal; font-weight: 700; margin-right: 0.5em; }
+.news a:hover .t { text-decoration: underline; }
+.news :focus-visible { outline-color: var(--ink); }
+@media (min-width: 901px) {
+  .news .wrap { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); column-gap: 28px; padding-top: 10px; padding-bottom: 10px; }
+  .news a { border-top: 0; grid-template-columns: 1fr; row-gap: 2px; align-content: start; }
+}
+
+/* 칸 제목 */
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 34px; padding-bottom: 16px; }
+.sec-head h2 { margin: 0; font-size: clamp(1.5rem, 5vw, 2rem); }
+.sec-head h2::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 12px; background: var(--jeok); vertical-align: 0.14em; }
+.sec-head a { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.9rem; font-weight: 700; color: var(--hwang); text-decoration: none; white-space: nowrap; }
+.paper .sec-head a { color: var(--cheong); }
+.paper .sec-head h2 { margin: 0; }
+
+/* 게임 띠: 게임마다 화면 전체 너비 한 폭 */
+.band { position: relative; isolation: isolate; overflow: hidden; background: var(--ink); color: var(--baek); border-top: 1px solid var(--line-ink); }
+.band picture { display: contents; }
+.band-art { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; }
+.band-art-wrap { position: relative; }
+.band-art-wrap.bare { min-height: 150px; }
+.band-art-wrap::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16, 26, 46, 0.1) 55%, rgba(16, 26, 46, 1) 100%); }
+.band .seal.st { position: absolute; z-index: 2; top: 16px; left: 18px; writing-mode: vertical-rl; padding: 8px 6px; font-size: 0.86rem; letter-spacing: 0.14em; transform: rotate(-4deg); }
+.band .vt { position: absolute; z-index: 2; top: 14px; right: 18px; margin: 0; writing-mode: vertical-rl; font-size: clamp(2.4rem, 11vw, 3.4rem); line-height: 1.1; letter-spacing: 0.1em; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6), 0 0 2px rgba(0, 0, 0, 0.5); }
+.band-body { position: relative; z-index: 2; display: grid; gap: 12px; justify-items: start; padding: 4px 22px 34px; }
+.band-body .plat { color: var(--hwang); font-size: 0.76rem; font-weight: 600; letter-spacing: 0.18em; }
+.band-body h3 { margin: 0; font-size: clamp(1.9rem, 7vw, 3rem); line-height: 1.2; }
+.band-body h3 small { font-size: 0.42em; font-weight: 400; margin-left: 0.4em; opacity: 0.85; }
+.band-body h3 img { display: block; height: clamp(64px, 18vw, 104px); width: auto; }
+.band-body .one { margin: 0; max-width: 24em; font-size: 1.08rem; line-height: 1.6; text-wrap: balance; }
+.band-body .stage { margin: 0; padding: 2px 9px; border: 1px solid var(--hwang); color: var(--hwang); font-size: 0.86rem; font-weight: 700; }
+.band-body .cta-row { margin-top: 4px; }
+.band .btn.ghost { color: var(--baek); }
+.band-clip { margin: 6px 0 0; width: 100%; max-width: 420px; }
+.band-clip video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--ink); border: 1px solid rgba(243, 238, 226, 0.7); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); }
+.band-clip figcaption { margin-top: 8px; font-size: 0.78rem; line-height: 1.5; color: var(--muted-ink); }
+@media (max-width: 480px) { .band-body .cta-row .btn { flex: 1 1 100%; } }
+@media (max-width: 900px) {
+  /* 좁은 화면에서는 그림 위의 세로 제목이 이름을 보여 준다. 제목(h3)은 화면 읽기 도구에만 남긴다. */
+  .band-body h3.has-vt { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .band-clip { margin: 0 22px 34px; width: auto; }
+}
+@media (min-width: 901px) {
+  .band { min-height: 640px; display: flex; align-items: flex-end; }
+  .band-art-wrap { position: absolute; inset: 0; z-index: 0; }
+  .band-art { width: 100%; height: 100%; aspect-ratio: auto; }
+  .band-art-wrap::after { background: linear-gradient(90deg, rgba(16, 26, 46, 0.86) 0%, rgba(16, 26, 46, 0.55) 34%, rgba(16, 26, 46, 0.05) 62%), linear-gradient(180deg, rgba(16, 26, 46, 0) 55%, rgba(16, 26, 46, 0.75) 100%); }
+  .band.flip .band-art-wrap::after { background: linear-gradient(270deg, rgba(16, 26, 46, 0.9) 0%, rgba(16, 26, 46, 0.62) 36%, rgba(16, 26, 46, 0.05) 64%), linear-gradient(180deg, rgba(16, 26, 46, 0) 55%, rgba(16, 26, 46, 0.75) 100%); }
+  .band-in { position: relative; z-index: 2; width: 100%; max-width: 1120px; margin: 0 auto; padding: 96px 22px 56px; display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); align-items: end; gap: 40px; }
+  .band.flip .band-in { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); }
+  .band.flip .band-body { grid-column: 2; grid-row: 1; }
+  .band.flip .band-clip { grid-column: 1; grid-row: 1; justify-self: start; }
+  .band-body { padding: 0; gap: 14px; }
+  .band-clip { justify-self: end; max-width: 380px; margin: 0; }
+  .band .seal.st { top: 28px; left: max(22px, calc(50% - 538px)); }
+  .band.flip .seal.st { left: auto; right: max(22px, calc(50% - 538px)); }
+  /* 넓은 화면에서는 제목(h3)이 이름을 보여 준다. 세로 제목은 같은 이름을 한 번 더 그린 장식(aria-hidden)이라 접어 둔다. */
+  .band .vt { top: 0; right: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* 작은 프로젝트 */
+.paper .home-sec { padding-top: 0; padding-bottom: 48px; }
+.home-sec .sec-head { padding-top: 38px; }
+.small-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 0 0 14px; padding: 0; list-style: none; }
+.small-grid li { margin: 0; min-width: 0; }
+.sp { display: flex; flex-direction: column; height: 100%; border: 1.5px solid var(--ink); text-decoration: none; transition: box-shadow 0.2s ease; }
+.paper .sp { color: var(--ink); }
+.sp:hover { box-shadow: 5px 5px 0 var(--ink); }
+.sp img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-bottom: 1.5px solid var(--ink); }
+.sp .b { display: grid; gap: 4px; padding: 10px 12px 12px; }
+.sp .t { font-size: 1.05rem; line-height: 1.35; }
+.sp .s { font-size: 0.82rem; line-height: 1.5; color: var(--muted); }
+.sp .tag { justify-self: start; margin: 2px 0 0; }
+.lab-head { margin: 26px 0 4px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.16em; color: var(--cheong); }
+.home-sec .minor-games { margin-bottom: 0; }
+.minor-games a.lab, .paper .minor-games a.lab { grid-template-columns: minmax(0, 1fr) auto; }
+.minor-games a.lab .t, .minor-games a.lab .s { grid-column: 1; }
+.minor-games a.lab .tag { grid-column: 2; }
+@media (min-width: 901px) {
+  .small-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 44px; align-items: start; }
+  .small-cols > :only-child { grid-column: 1 / -1; }
+  .small-cols .lab-head { margin-top: 0; }
+}
+
+/* 만든 사람 */
+.maker { border-top: 1px solid var(--line); }
+.maker-in { display: grid; gap: 18px; padding-bottom: 8px; }
+.maker-mark { display: grid; place-items: center; width: 116px; height: 116px; background: var(--ink); border: 1.5px solid var(--ink); box-shadow: 5px 5px 0 var(--jeok); }
+.maker-mark img { width: 84px; height: auto; display: block; }
+.maker p { max-width: 38em; }
+.maker .follow-box { margin: 30px 0 18px; }
+.maker .wrap > .follow-box:first-child { margin-top: 38px; }
+@media (min-width: 701px) { .maker-in { grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: start; } .maker-mark { width: 150px; height: 150px; } .maker-mark img { width: 108px; } }
 
 /* ── 꼬리 ── */
 .site-footer { background: var(--ink); color: var(--muted-ink); font-size: 0.9rem; }
