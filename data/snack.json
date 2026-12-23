@@ -1,0 +1,13 @@
+[
+  {"slug": "pillow", "name": "재워드림", "url": "/play/pillow/", "text": "침실에서 75초 동안 베개로 싸우기", "image": "static/art/snack/pillow-card.webp"},
+  {"slug": "sled", "name": "비료포대 썰매", "url": "/play/sled/", "text": "비료포대를 타고 읍내까지 내려가는 눈썰매", "image": "static/art/snack/sled-card.webp"},
+  {"slug": "snow", "name": "제설작전", "url": "/play/snow/", "text": "병사를 끌어 연병장 눈을 치우기", "image": "static/art/snack/snow-card.webp"},
+  {"slug": "tteok", "name": "불 끄고 떡 썰기", "url": "https://play.unity.com/en/games/0899c225-318d-4e1c-b0e9-98250ca547e1/lights-out-rice-cake", "text": "박자에 맞춰 가래떡을 고르게 썰기", "image": "static/art/snack/tteok.webp"},
+  {"slug": "tangerine", "name": "귤 트럭", "url": "https://play.unity.com/en/games/c5b06d47-ca08-4163-b92d-ce520d51b775/jeju-tangerine-run-orn-studio", "text": "귤 100개를 싣고 항구까지 내려가기", "image": "static/art/snack/tangerine.webp"},
+  {"slug": "conbini", "name": "편의점 야간 알바", "url": "https://play.unity.com/en/games/bcfdbf89-24bb-459c-9511-55d72f499587/night-shift-at-the-corner-store", "text": "수상한 손님이면 문을 잠그기", "image": "static/art/snack/conbini.webp"},
+  {"slug": "haenyeo", "name": "해녀 다이브", "url": "https://play.unity.com/en/games/acc81825-5aaa-4cec-91dc-9215d74c79ae/haenyeo-dive-orn-studio", "text": "숨이 다하기 전에 캐고 올라오기", "image": "static/art/snack/haenyeo.webp"},
+  {"slug": "kimjang", "name": "김장 쌓기", "url": "https://play.unity.com/en/games/92f9cfa8-4890-4ccd-8ebc-0935958fab11/kimjang-stack", "text": "탭 한 번에 배추를 달까지 쌓기", "image": "static/art/snack/kimjang.webp"},
+  {"slug": "sunmoon", "name": "해와 달", "url": "https://play.unity.com/en/games/e265643a-6eaa-4e93-905c-38a5048e06e3/sun-moon", "text": "오누이를 번갈아 움직여 호랑이 피하기", "image": "static/art/snack/sunmoon.webp"},
+  {"slug": "mong", "name": "몽몽 꿈 먹기", "url": "https://play.unity.com/en/games/a60bd774-5ebd-46c1-a8ee-c5a44d34df89/mongmong-dream-eater-orn-studio", "text": "꿈을 먹고 커져서 악몽왕 삼키기", "image": "static/art/snack/mong.webp"},
+  {"slug": "gohyang", "name": "고향", "url": "https://gohyang.town", "text": "걸어서 둘러보고 텃밭에 물 주는 마을", "image": "static/art/cards/gohyang-800.webp"}
+]

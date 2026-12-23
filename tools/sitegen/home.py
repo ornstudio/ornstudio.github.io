@@ -156,6 +156,21 @@ def bands(base: str, games: list[dict], together: set[str], logged: set[str]) ->
     return out
 
 
+def snack_section(base: str, snacks: list[dict]) -> str:
+    """스낵 게임: 설치 없이 바로 켜서 한 판 하는 게임을 같은 크기 카드로. data/snack.json 순서(새 것을 맨 위에 더한다). 없으면 ''."""
+    cards = ""
+    for s in snacks:
+        inside = s["url"].startswith("/")
+        href, rel = (f'{base}{escape(s["url"])}', "") if inside else (escape(s["url"]), ' rel="noopener"')
+        cards += (f'<li><a class="snack" href="{href}"{rel} data-goatcounter-click="snack-{escape(s["slug"])}">'
+                  f'<img src="{base}/{escape(s["image"])}" alt="" loading="lazy" width="800" height="500">'
+                  f'<span class="t sf">{escape(s["name"])}</span><span class="s">{escape(s["text"])}</span></a></li>')
+    if not cards:
+        return ""
+    return (f'<div class="wrap home-sec" id="snack"><div class="sec-head"><h2>스낵 게임</h2></div>'
+            f'<p class="snack-lead">설치 없이 눌러서 바로 한 판 하는 게임들입니다.</p><ul class="snack-grid">{cards}</ul></div>')
+
+
 def small_projects(base: str, games: list[dict], labs: list[dict]) -> str:
     """작은 프로젝트: minor 게임은 그림 카드, 실험실 게임은 글 줄 목록. 둘 다 없으면 ''."""
     cards = ""

@@ -422,6 +422,19 @@ html:not(.js) img[data-src] { display: none; }
   .small-cols .lab-head { margin-top: 0; }
 }
 
+/* 스낵 게임: 같은 크기 카드. 폰 2칸, 넓은 화면 4칸 */
+.snack-lead { margin: 0 0 14px; color: var(--muted); font-size: 0.92rem; }
+.snack-grid, .article .snack-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; margin: 0; padding: 0; list-style: none; }
+.snack-grid li { margin: 0; min-width: 0; }
+.snack, .paper .snack { display: grid; gap: 3px; color: var(--ink); text-decoration: none; }
+.snack img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; margin-bottom: 5px; border: 1.5px solid var(--ink); transition: box-shadow 0.2s ease; }
+.snack:hover img, .snack:focus-visible img { box-shadow: 5px 5px 0 var(--ink); }
+.snack .t { font-size: 1.02rem; line-height: 1.35; }
+.snack .s { font-size: 0.82rem; line-height: 1.5; color: var(--muted); word-break: keep-all; }
+.article .home-sec { padding-left: 0; padding-right: 0; }
+@media (min-width: 701px) { .snack-grid, .article .snack-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; } }
+@media (min-width: 1001px) { .snack-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
 /* 만든 사람 */
 .maker { border-top: 1px solid var(--line); }
 .maker-in { display: grid; gap: 18px; padding-bottom: 8px; }

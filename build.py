@@ -415,6 +415,9 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
     about_page = next((p for p in pages if p.slug == "about"), None)
     about_md = fill(about_page.body_md, common) if about_page else ""
     together = {slug for slug, subs in game_pages.items() if any(p.slug == "together" for p in subs)}
+    snack_file = root / "data/snack.json"
+    snacks = json.loads(snack_file.read_text(encoding="utf-8")) if snack_file.exists() else []
+    other = [g for g in games if g["slug"] not in {s["slug"] for s in snacks}]   # 스낵 게임 칸에 있는 게임은 작은 프로젝트에 또 놓지 않는다
     index_ctx = {
         **common,
         "mast_title": home.mast_title(site["title"]),
@@ -423,7 +426,9 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
         "log_link": f'<a href="{base}/log/">개발 기록 전체 →</a>' if logs else "",
         # 게임마다 화면 전체 너비 띠 하나. games.json 순서.
         "bands": home.bands(base, games, together, {log.game for log in logs}),
-        "small": home.small_projects(base, games, home.lab_games(about_md)),
+        "small": home.snack_section(base, snacks) + (
+            f'<div class="wrap home-sec" id="small">{minor_list(base, other)}</div>' if snacks and minor_list(base, other)
+            else "" if snacks else home.small_projects(base, other, home.lab_games(about_md))),
         "maker": home.maker(base, about_md, about_page.title if about_page else "", home_follow),
     }
     paper = index_ctx["small"] + index_ctx["maker"]
@@ -432,7 +437,7 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
                                 description=site.get("home_description", "")))
 
     # 게임 목록과 게임 페이지
-    write_page("games/", page_html("게임", render_template("games_index.html", {**common, "cards": cards, "minor_games": minor_list(base, games)}, templates), path="games/",
+    write_page("games/", page_html("게임", render_template("games_index.html", {**common, "cards": cards, "minor_games": home.snack_section(base, snacks) + minor_list(base, other)}, templates), path="games/",
                                    description=f"{site['title']}가 만드는 게임 목록. 개발 중인 게임과 운영 중인 프로젝트."))
     for g in games:
         if g.get("url"):
