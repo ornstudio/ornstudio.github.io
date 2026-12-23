@@ -1,4 +1,5 @@
 [
+  {"slug": "cutin", "name": "끼어들기 절대 안 돼", "url": "/play/cutin/", "text": "끼어든 차를 경적으로 날려 보내기", "image": "static/art/snack/cutin-card.webp"},
   {"slug": "pillow", "name": "재워드림", "url": "/play/pillow/", "text": "침실에서 75초 동안 베개로 싸우기", "image": "static/art/snack/pillow-card.webp"},
   {"slug": "sled", "name": "비료포대 썰매", "url": "/play/sled/", "text": "비료포대를 타고 읍내까지 내려가는 눈썰매", "image": "static/art/snack/sled-card.webp"},
   {"slug": "snow", "name": "제설작전", "url": "/play/snow/", "text": "병사를 끌어 연병장 눈을 치우기", "image": "static/art/snack/snow-card.webp"},
