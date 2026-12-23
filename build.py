@@ -558,6 +558,12 @@ def build_site(root: Path, out: Path, base: str | None = None) -> None:
             raise ValueError(f"넘김 쪽 /{old} → /{new}: 새 주소에 페이지가 없습니다")
         _write(out / old / "index.html", _redirect_html(base, site_url, new))
 
+    # 스낵 게임: play/<이름>/ 은 그대로 내보낸다(한 장짜리 웹 게임).
+    play_dir = root / "play"
+    if play_dir.exists():
+        shutil.copytree(play_dir, out / "play")
+        written.update(f"play/{p.parent.name}/" for p in play_dir.glob("*/index.html"))
+
     # RSS: 전체 하나. 제목 앞에 게임 이름.
     feed_items = [
         FeedItem(f"{game_names[log.game]} {log.date}: {log.title}", f"{site_url}/{log.path}", log.date, " ".join(bullet_items(extract_section(log.body_md, "한 일"))))
