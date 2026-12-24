@@ -3,6 +3,7 @@
   {"slug": "pillow", "name": "재워드림", "url": "/play/pillow/", "text": "침실에서 75초 동안 베개로 싸우기", "image": "static/art/snack/pillow-card.webp"},
   {"slug": "sled", "name": "비료포대 썰매", "url": "/play/sled/", "text": "비료포대를 타고 읍내까지 내려가는 눈썰매", "image": "static/art/snack/sled-card.webp"},
   {"slug": "snow", "name": "제설작전", "url": "/play/snow/", "text": "병사를 끌어 연병장 눈을 치우기", "image": "static/art/snack/snow-card.webp"},
+  {"slug": "gamtu", "name": "도깨비 감투", "url": "https://play.unity.com/en/games/cadc9853-9b7f-4992-9531-42aa89f113d3/goblins-invisible-hat-orn-studio", "text": "감투 쓰고 잔칫집 음식 훔쳐 나오기", "image": "static/art/snack/gamtu.webp"},
   {"slug": "tteok", "name": "불 끄고 떡 썰기", "url": "https://play.unity.com/en/games/0899c225-318d-4e1c-b0e9-98250ca547e1/lights-out-rice-cake", "text": "박자에 맞춰 가래떡을 고르게 썰기", "image": "static/art/snack/tteok.webp"},
   {"slug": "tangerine", "name": "귤 트럭", "url": "https://play.unity.com/en/games/c5b06d47-ca08-4163-b92d-ce520d51b775/jeju-tangerine-run-orn-studio", "text": "귤 100개를 싣고 항구까지 내려가기", "image": "static/art/snack/tangerine.webp"},
   {"slug": "conbini", "name": "편의점 야간 알바", "url": "https://play.unity.com/en/games/bcfdbf89-24bb-459c-9511-55d72f499587/night-shift-at-the-corner-store", "text": "수상한 손님이면 문을 잠그기", "image": "static/art/snack/conbini.webp"},
